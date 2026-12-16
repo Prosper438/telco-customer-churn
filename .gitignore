@@ -17,3 +17,12 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+*:Zone.Identifier
+desktop.ini
+
+mlruns/
+mlartifacts/
+mlflow.db
+.env
+

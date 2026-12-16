@@ -6,3 +6,7 @@ scipy
 statsmodels
 scikit-learn
 jupyter
+mlflow
+pyodbc
+flask
+gunicorn
