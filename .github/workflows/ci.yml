@@ -25,7 +25,7 @@ jobs:
           pip install -r requirements-prod.txt pytest
 
       - name: Run API unit tests
-        run: pytest -v
+        run: python -m pytest -v
 
       - name: Build Docker image
         run: docker build -t telco-churn-api:ci-test .
