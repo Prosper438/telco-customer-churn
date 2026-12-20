@@ -385,6 +385,16 @@ Therefore, the repository folder structure should be preserved when running the 
 
 ---
 
+## Live Demo
+* **Interactive Web UI (Streamlit):** [Launch Churn Predictor](https://your-app.streamlit.app)
+* **Prediction API (Render / Docker):** `https://telco-customer-churn-9b4w.onrender.com`
+  * Health check: `GET /health`
+  * Inference: `POST /predict`
+* **Docker Hub Image:** `prosperamedu/telco-churn-api:v1`
+
+> *Note: The API runs on Render's free tier, so the first request after idle time may take ~30–60 seconds to wake up.*
+
+
 ## Conclusion
 
 This project developed an end-to-end machine learning workflow for identifying customers at risk of churn using demographic, service, contract, and billing information.
