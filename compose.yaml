@@ -1,0 +1,7 @@
+services:
+  churn-api:
+    build: .
+    image: prosperamedu/telco-churn-api:v1
+    ports:
+      - "5001:5000"
+    restart: unless-stopped
