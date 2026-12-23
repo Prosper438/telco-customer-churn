@@ -1,6 +1,6 @@
 import csv
 import logging
-from flask import Flask, jsonify, reques, send_file
+from flask import Flask, jsonify, request, send_file
 import os
 import threading
 from datetime import datetime, timezone
