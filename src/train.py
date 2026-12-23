@@ -24,6 +24,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_REFERENCE_PATH = PROJECT_ROOT / "data" / "reference.parquet"
 DEFAULT_DATA_PATH = PROJECT_ROOT / "data" / "Telco-Customer-Churn.csv"
 DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "churn_pipeline.joblib"
 DEFAULT_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5002")
@@ -55,6 +56,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--data-path", type=Path, default=DEFAULT_DATA_PATH)
     parser.add_argument("--model-path", type=Path, default=DEFAULT_MODEL_PATH)
+    parser.add_argument("--reference-path", type=Path, default=DEFAULT_REFERENCE_PATH)
     parser.add_argument("--alpha", type=float, default=1.0)
     parser.add_argument("--random-state", type=int, default=42)
     parser.add_argument(
@@ -178,6 +180,17 @@ def main() -> None:
             args.model_path.parent.mkdir(parents=True, exist_ok=True)
             joblib.dump(pipeline, args.model_path, compress=3)
             logger.info("Saved joblib model to %s and logged MLflow run.", args.model_path)
+            
+            # 5. Save reference baseline for Evidently monitoring
+            reference_df = X_train.copy()
+            reference_df["prediction"] = pipeline.predict(X_train)
+            reference_df["churn_probability"] = pipeline.predict_proba(X_train)[:, 1]
+            reference_df[TARGET_COL] = y_train.values
+
+            args.reference_path.parent.mkdir(parents=True, exist_ok=True)
+            reference_df.to_parquet(args.reference_path, index=False)
+            logger.info("Saved reference dataset (%d rows) to %s", len(reference_df), args.reference_path)
+
 
     except (FileNotFoundError, KeyError, ValueError) as exc:
         logger.error("Data/Configuration error: %s", exc)

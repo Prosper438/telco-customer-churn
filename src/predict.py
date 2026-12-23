@@ -1,5 +1,8 @@
+import csv
 import logging
 import os
+import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
@@ -17,6 +20,9 @@ logger = logging.getLogger(__name__)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MODEL_PATH = PROJECT_ROOT / "models" / "churn_pipeline.joblib"
 MODEL_PATH = Path(os.getenv("MODEL_PATH", DEFAULT_MODEL_PATH))
+
+DEFAULT_LOG_PATH = PROJECT_ROOT / "logs" / "predictions.csv"
+PREDICTION_LOG_PATH = Path(os.getenv("PREDICTION_LOG_PATH", DEFAULT_LOG_PATH))
 
 CATEGORICAL_FEATURES = [
     "Partner",
@@ -37,6 +43,12 @@ CONTINUOUS_FEATURES = ["tenure", "MonthlyCharges"]
 BINARY_FEATURES = ["SeniorCitizen"]
 SELECTED_FEATURES = BINARY_FEATURES + CATEGORICAL_FEATURES + CONTINUOUS_FEATURES
 
+LOG_COLUMNS = ["timestamp"] + SELECTED_FEATURES + [
+    "churn_probability",
+    "churn_prediction",
+]
+_log_lock = threading.Lock()
+
 app = Flask(__name__)
 
 # Load model once at startup
@@ -48,6 +60,25 @@ if not MODEL_PATH.exists():
 logger.info("Loading churn pipeline from %s...", MODEL_PATH)
 pipeline = joblib.load(MODEL_PATH)
 logger.info("Model loaded successfully.")
+
+
+def log_prediction(record: dict, churn_prob: float, churn_pred: bool) -> None:
+    """Append a single live prediction record to the CSV log safely."""
+    row = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        **record,
+        "churn_probability": round(churn_prob, 4),
+        "churn_prediction": churn_pred,
+    }
+    with _log_lock:
+        PREDICTION_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        write_header = not PREDICTION_LOG_PATH.exists() or PREDICTION_LOG_PATH.stat().st_size == 0
+        with PREDICTION_LOG_PATH.open("a", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=LOG_COLUMNS)
+            if write_header:
+                writer.writeheader()
+            writer.writerow(row)
+
 
 @app.route("/", methods=["GET"])
 def index() -> tuple:
@@ -65,7 +96,13 @@ def index() -> tuple:
 
 @app.route("/health", methods=["GET"])
 def health() -> tuple:
-    return jsonify({"status": "healthy", "model_path": str(MODEL_PATH)}), 200
+    return jsonify(
+        {
+            "status": "healthy",
+            "model_path": str(MODEL_PATH),
+            "prediction_log_path": str(PREDICTION_LOG_PATH),
+        }
+    ), 200
 
 
 @app.route("/predict", methods=["POST"])
@@ -90,6 +127,11 @@ def predict() -> tuple:
 
         churn_prob = float(pipeline.predict_proba(df)[0, 1])
         churn_pred = bool(churn_prob >= 0.5)
+
+        try:
+            log_prediction(record, churn_prob, churn_pred)
+        except Exception:
+            logger.exception("Failed to log prediction to %s.", PREDICTION_LOG_PATH)
 
         return (
             jsonify(
