@@ -26,3 +26,6 @@ mlartifacts/
 mlflow.db
 .env
 
+logs/predictions.csv
+reports/*.html
+.env

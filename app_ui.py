@@ -4,7 +4,8 @@ import streamlit as st
 
 st.set_page_config(page_title="Telco Churn Predictor", page_icon="📊", layout="centered")
 
-API_URL = os.getenv("CHURN_API_URL", "http://localhost:5001/predict")
+API_URL = os.getenv("CHURN_API_URL", "http://127.0.0.1:9696/predict")
+
 
 st.title("Telco Customer Churn Predictor")
 st.write("Enter customer details below to estimate churn probability via the live ML API.")
