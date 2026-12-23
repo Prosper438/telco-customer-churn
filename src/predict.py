@@ -1,5 +1,6 @@
 import csv
 import logging
+from flask import Flask, jsonify, reques, send_file
 import os
 import threading
 from datetime import datetime, timezone
@@ -104,6 +105,16 @@ def health() -> tuple:
         }
     ), 200
 
+LOGS_TOKEN = os.getenv("LOGS_TOKEN")
+
+@app.route("/logs", methods=["GET"])
+def get_logs():
+    token = request.headers.get("X-Logs-Token") or request.args.get("token")
+    if not LOGS_TOKEN or token != LOGS_TOKEN:
+        return jsonify({"error": "Unauthorized"}), 401
+    if not PREDICTION_LOG_PATH.exists():
+        return jsonify({"error": "No predictions logged yet"}), 404
+    return send_file(PREDICTION_LOG_PATH, as_attachment=True, download_name="predictions.csv")
 
 @app.route("/predict", methods=["POST"])
 def predict() -> tuple:
