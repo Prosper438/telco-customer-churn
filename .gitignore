@@ -29,3 +29,4 @@ mlflow.db
 logs/predictions.csv
 reports/*.html
 .env
+run_monitor.sh
